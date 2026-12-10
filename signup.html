@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Chef | First administrator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-page">
+    <main class="panel narrow">
+        <a class="brand" href="index.html">Stock <span>Chef</span></a>
+        <p class="eyebrow">One-time setup</p>
+        <h1>Create the administrator</h1>
+        <p class="muted">This form works only before the first staff account exists. The administrator creates host and kitchen accounts.</p>
+
+        <form id="signupForm">
+            <label for="signupName">Name</label>
+            <input type="text" id="signupName" minlength="2" required>
+            <label for="signupEmail">Email</label>
+            <input type="email" id="signupEmail" required>
+            <label for="signupPassword">Password</label>
+            <input type="password" id="signupPassword" required>
+            <button type="submit">Create administrator</button>
+            <p id="signupMessage" class="message" role="status"></p>
+        </form>
+
+        <p class="switch"><a href="login.html">Back to staff login</a></p>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="signup.js"></script>
+</body>
+</html>
