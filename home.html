@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Chef | Staff</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a class="brand" href="index.html">Stock <span>Chef</span></a>
+        <div class="nav-links"><a href="index.html">Guest menu</a><button id="logoutButton" type="button" class="secondary-button">Log out</button></div>
+    </nav>
+
+    <header class="hero">
+        <p class="eyebrow">Stock Chef team</p>
+        <h1 id="welcomeText">Loading...</h1>
+        <p id="roleText"></p>
+    </header>
+
+    <main class="page-content">
+        <p id="pageMessage" class="message" role="status"></p>
+
+        <section id="hostSection" class="panel" hidden>
+            <div class="section-heading">
+                <div><p class="eyebrow">Front of house</p><h2>Table sessions</h2></div>
+            </div>
+            <p class="muted">Start a session and give the password to the guests at that table.</p>
+            <form id="sessionStartForm">
+                <label for="newTableNumber">Table number</label>
+                <input type="number" id="newTableNumber" min="1" required>
+                <button type="submit">Start table session</button>
+            </form>
+            <p id="newSessionMessage" class="message" role="status"></p>
+            <div class="section-heading"><h3>Active tables</h3><button id="refreshSessions" type="button" class="secondary-button">Refresh</button></div>
+            <div id="sessionList" class="trips-container"></div>
+        </section>
+
+        <section id="kitchenSection" class="panel" hidden>
+            <div class="section-heading">
+                <div><p class="eyebrow">From the kitchen</p><h2>Current orders</h2></div>
+                <button id="refreshOrders" type="button" class="secondary-button">Refresh</button>
+            </div>
+            <div id="orderList" class="orders-grid"></div>
+        </section>
+
+        <section id="menuSection" class="panel" hidden>
+            <p class="eyebrow">Kitchen</p>
+            <h2>Menu availability</h2>
+            <form id="menuForm">
+                <label for="menuName">Item name</label><input id="menuName" required maxlength="150">
+                <label for="menuDescription">Description</label><input id="menuDescription" maxlength="500">
+                <label for="menuCategory">Category</label><input id="menuCategory" required maxlength="100">
+                <label for="menuPrice">Price (EGP)</label><input id="menuPrice" type="number" min="0.01" step="0.01" required>
+                <button type="submit">Add menu item</button>
+            </form>
+            <p id="menuMessage" class="message" role="status"></p>
+            <div id="managedMenu" class="trips-container"></div>
+        </section>
+
+        <section id="staffSection" class="panel" hidden>
+            <p class="eyebrow">Administration</p>
+            <h2>Staff accounts</h2>
+            <form id="staffForm">
+                <label for="staffName">Name</label><input id="staffName" required minlength="2">
+                <label for="staffEmail">Email</label><input id="staffEmail" type="email" required>
+                <label for="staffPassword">Password</label><input id="staffPassword" type="password" required minlength="8">
+                <label for="staffRole">Role</label>
+                <select id="staffRole" required><option value="host">Host</option><option value="kitchen">Kitchen</option></select>
+                <button type="submit">Create staff account</button>
+            </form>
+            <p id="staffMessage" class="message" role="status"></p>
+            <div id="staffList" class="trips-container"></div>
+        </section>
+    </main>
+
+    <footer><p>Stock Chef · Thank you for taking care of our guests.</p></footer>
+    <script src="config.js"></script>
+    <script>
+        const welcomeText = document.getElementById("welcomeText");
+        const roleText = document.getElementById("roleText");
+        const pageMessage = document.getElementById("pageMessage");
+        let signedInUser = null;
+
+        async function request(path, options) {
+            const settings = options || {};
+            settings.credentials = "include";
+            if (settings.body) settings.headers = { "Content-Type": "application/json" };
+            const response = await fetch(API + path, settings);
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.message || "Request failed");
+            return data;
+        }
+
+        async function loadDashboard() {
+            try {
+                const result = await request("/auth/me", { method: "GET" });
+                signedInUser = result.user;
+                welcomeText.textContent = "Welcome, " + signedInUser.USERNAME;
+                roleText.textContent = "Signed in as " + signedInUser.ROLE;
+
+                if (signedInUser.ROLE === "host" || signedInUser.ROLE === "admin") {
+                    document.getElementById("hostSection").hidden = false;
+                    loadSessions();
+                }
+                if (signedInUser.ROLE === "kitchen" || signedInUser.ROLE === "admin") {
+                    document.getElementById("kitchenSection").hidden = false;
+                    document.getElementById("menuSection").hidden = false;
+                    loadOrders();
+                    loadMenuItems();
+                }
+                if (signedInUser.ROLE === "admin") {
+                    document.getElementById("staffSection").hidden = false;
+                    loadStaff();
+                }
+            } catch (error) {
+                if (error.message === "Authentication required: No token provided" || error.message.indexOf("token") >= 0) {
+                    window.location.href = "login.html";
+                    return;
+                }
+                welcomeText.textContent = "Could not load the staff page";
+                pageMessage.textContent = error.message;
+            }
+        }
+
+        async function loadSessions() {
+            const list = document.getElementById("sessionList");
+            try {
+                const result = await request("/trips/sessions", { method: "GET" });
+                if (!result.data.length) {
+                    list.innerHTML = '<p class="placeholder">There are no active tables.</p>';
+                    return;
+                }
+                list.innerHTML = result.data.map(function (session) {
+                    return '<article class="session-card"><h3>Table ' + esc(session.TABLE_NUMBER) + '</h3>' +
+                        '<p>Started ' + esc(new Date(session.STARTED_AT).toLocaleString()) + '</p>' +
+                        '<button type="button" class="secondary-button" data-end-session="' + esc(session.ID) + '">End session</button></article>';
+                }).join("");
+            } catch (error) { list.innerHTML = '<p class="error">' + esc(error.message) + '</p>'; }
+        }
+
+        document.getElementById("sessionStartForm").addEventListener("submit", async function (event) {
+            event.preventDefault();
+            const message = document.getElementById("newSessionMessage");
+            try {
+                const result = await request("/trips/sessions", {
+                    method: "POST",
+                    body: JSON.stringify({ tableNumber: Number(document.getElementById("newTableNumber").value) })
+                });
+                message.textContent = "Table " + result.data.tableNumber + " password: " + result.data.password + ". Give this to the guests now.";
+                loadSessions();
+            } catch (error) { message.textContent = error.message; }
+        });
+
+        document.getElementById("sessionList").addEventListener("click", async function (event) {
+            const button = event.target.closest("[data-end-session]");
+            if (!button) return;
+            try {
+                await request("/trips/sessions/" + button.dataset.endSession + "/end", { method: "POST" });
+                loadSessions();
+            } catch (error) { pageMessage.textContent = error.message; }
+        });
+        document.getElementById("refreshSessions").addEventListener("click", loadSessions);
+
+        function nextStatuses(status) {
+            if (status === "pending") return ["preparing", "cancelled"];
+            if (status === "preparing") return ["ready", "cancelled"];
+            if (status === "ready") return ["served"];
+            return [];
+        }
+
+        async function loadOrders() {
+            const list = document.getElementById("orderList");
+            try {
+                const result = await request("/trips/kitchen/orders", { method: "GET" });
+                if (!result.data.length) {
+                    list.innerHTML = '<p class="placeholder">There are no active orders right now.</p>';
+                    return;
+                }
+                list.innerHTML = result.data.map(function (order) {
+                    const items = order.items.map(function (item) {
+                        return '<p>' + esc(item.QUANTITY) + ' × ' + esc(item.NAME) +
+                            (item.SPECIAL_REQUEST ? '<br><span class="muted">Request: ' + esc(item.SPECIAL_REQUEST) + '</span>' : '') + '</p>';
+                    }).join("");
+                    const buttons = nextStatuses(order.STATUS).map(function (status) {
+                        return '<button type="button" data-order-id="' + esc(order.ID) + '" data-order-status="' + status + '">' +
+                            (status === "cancelled" ? "Cancel" : "Mark " + status) + '</button> ';
+                    }).join("");
+                    return '<article class="order-card"><p class="eyebrow">Table ' + esc(order.TABLE_NUMBER) + '</p>' +
+                        '<h3>Order #' + esc(order.ID) + '</h3><p class="status-pill status-' + esc(order.STATUS) + '">' + esc(order.STATUS) + '</p>' +
+                        items + '<p>' + buttons + '</p></article>';
+                }).join("");
+            } catch (error) { list.innerHTML = '<p class="error">' + esc(error.message) + '</p>'; }
+        }
+
+        document.getElementById("orderList").addEventListener("click", async function (event) {
+            const button = event.target.closest("[data-order-id]");
+            if (!button) return;
+            try {
+                await request("/trips/kitchen/orders/" + button.dataset.orderId, {
+                    method: "PUT", body: JSON.stringify({ status: button.dataset.orderStatus })
+                });
+                loadOrders();
+            } catch (error) { pageMessage.textContent = error.message; }
+        });
+        document.getElementById("refreshOrders").addEventListener("click", loadOrders);
+
+        async function loadMenuItems() {
+            const list = document.getElementById("managedMenu");
+            try {
+                const result = await request("/trips/menu/manage", { method: "GET" });
+                if (!result.data.length) {
+                    list.innerHTML = '<p class="placeholder">Add the first menu item above.</p>';
+                    return;
+                }
+                list.innerHTML = result.data.map(function (item) {
+                    return '<article class="menu-card"><p class="eyebrow">' + esc(item.CATEGORY) + '</p><h3>' + esc(item.NAME) + '</h3>' +
+                        '<p>' + Number(item.PRICE).toFixed(2) + ' EGP · ' + (item.IS_AVAILABLE ? "Available" : "Not available") + '</p>' +
+                        '<button type="button" class="secondary-button" data-availability-id="' + esc(item.ID) + '" data-available="' + !item.IS_AVAILABLE + '">' +
+                        (item.IS_AVAILABLE ? "Mark unavailable" : "Mark available") + '</button>' +
+                        (signedInUser.ROLE === "admin" ? ' <button type="button" class="secondary-button" data-delete-menu="' + esc(item.ID) + '">Delete</button>' : '') +
+                        '</article>';
+                }).join("");
+            } catch (error) { list.innerHTML = '<p class="error">' + esc(error.message) + '</p>'; }
+        }
+
+        document.getElementById("menuForm").addEventListener("submit", async function (event) {
+            event.preventDefault();
+            const message = document.getElementById("menuMessage");
+            try {
+                await request("/trips/menu", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        name: document.getElementById("menuName").value.trim(),
+                        description: document.getElementById("menuDescription").value.trim(),
+                        category: document.getElementById("menuCategory").value.trim(),
+                        price: Number(document.getElementById("menuPrice").value)
+                    })
+                });
+                event.target.reset();
+                message.textContent = "Menu item added.";
+                loadMenuItems();
+            } catch (error) { message.textContent = error.message; }
+        });
+
+        document.getElementById("managedMenu").addEventListener("click", async function (event) {
+            const availabilityButton = event.target.closest("[data-availability-id]");
+            const deleteButton = event.target.closest("[data-delete-menu]");
+            try {
+                if (availabilityButton) {
+                    await request("/trips/menu/" + availabilityButton.dataset.availabilityId + "/availability", {
+                        method: "PUT", body: JSON.stringify({ isAvailable: availabilityButton.dataset.available === "true" })
+                    });
+                } else if (deleteButton && window.confirm("Delete this menu item?")) {
+                    await request("/trips/menu/" + deleteButton.dataset.deleteMenu, { method: "DELETE" });
+                } else { return; }
+                loadMenuItems();
+            } catch (error) { document.getElementById("menuMessage").textContent = error.message; }
+        });
+
+        async function loadStaff() {
+            const list = document.getElementById("staffList");
+            try {
+                const result = await request("/users", { method: "GET" });
+                list.innerHTML = result.data.map(function (staff) {
+                    return '<article class="staff-card"><h3>' + esc(staff.USERNAME) + '</h3><p>' + esc(staff.EMAIL) + '</p><p>' + esc(staff.ROLE) + '</p>' +
+                        (staff.ID === signedInUser.ID ? '<p>Signed-in account</p>' : '<button type="button" class="secondary-button" data-delete-user="' + esc(staff.ID) + '">Remove account</button>') +
+                        '</article>';
+                }).join("");
+            } catch (error) { list.innerHTML = '<p class="error">' + esc(error.message) + '</p>'; }
+        }
+
+        document.getElementById("staffForm").addEventListener("submit", async function (event) {
+            event.preventDefault();
+            const message = document.getElementById("staffMessage");
+            try {
+                await request("/users", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        username: document.getElementById("staffName").value.trim(),
+                        email: document.getElementById("staffEmail").value.trim(),
+                        password: document.getElementById("staffPassword").value,
+                        role: document.getElementById("staffRole").value
+                    })
+                });
+                event.target.reset();
+                message.textContent = "Staff account created.";
+                loadStaff();
+            } catch (error) { message.textContent = error.message; }
+        });
+
+        document.getElementById("staffList").addEventListener("click", async function (event) {
+            const button = event.target.closest("[data-delete-user]");
+            if (!button || !window.confirm("Remove this staff account?")) return;
+            try {
+                await request("/users/" + button.dataset.deleteUser, { method: "DELETE" });
+                loadStaff();
+            } catch (error) { document.getElementById("staffMessage").textContent = error.message; }
+        });
+
+        document.getElementById("logoutButton").addEventListener("click", async function () {
+            try { await request("/auth/logout", { method: "POST" }); }
+            finally { window.location.href = "login.html"; }
+        });
+
+        loadDashboard();
+    </script>
+</body>
+</html>
