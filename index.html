@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Chef | Table Menu</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a class="brand" href="index.html">Stock <span>Chef</span></a>
+        <div class="nav-links">
+            <a href="#menuSection">Menu</a>
+            <a href="#cartSection">Your order</a>
+            <a href="login.html">Staff</a>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <p class="eyebrow">A warm welcome, a good meal</p>
+        <h1>Settle in. We’ll take care of dinner.</h1>
+        <p>Enter the table number and password your host gave you.</p>
+    </header>
+
+    <main class="page-content">
+        <section id="sessionSection" class="panel narrow">
+            <h2>Join your table</h2>
+            <p class="muted">Your table password is provided by your host.</p>
+            <form id="sessionForm">
+                <label for="tableNumber">Table number</label>
+                <input type="number" id="tableNumber" min="1" required>
+                <label for="tablePassword">Table password</label>
+                <input type="password" id="tablePassword" required>
+                <button type="submit">Open the menu</button>
+            </form>
+            <p id="sessionMessage" class="message" role="status"></p>
+        </section>
+
+        <section id="menuSection" class="panel" hidden>
+            <div class="section-heading">
+                <div><p class="eyebrow">Made with care</p><h2>Our menu</h2></div>
+                <p id="tableLabel" class="table-label"></p>
+            </div>
+            <div id="result" class="menu-grid"></div>
+        </section>
+
+        <section id="cartSection" class="panel" hidden>
+            <p class="eyebrow">Something for the table</p>
+            <h2>Your order</h2>
+            <div id="cartResult"></div>
+            <button id="submitOrder" type="button" disabled>Send order to the kitchen</button>
+            <p id="orderMessage" class="message" role="status"></p>
+        </section>
+
+        <section id="trackingSection" class="panel narrow" hidden>
+            <p class="eyebrow">We’re on it</p>
+            <h2 id="trackingTitle">Order progress</h2>
+            <p id="trackingStatus" class="status-pill"></p>
+            <div id="trackingItems"></div>
+        </section>
+    </main>
+
+    <footer><p>Stock Chef · Good food, shared slowly.</p></footer>
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
