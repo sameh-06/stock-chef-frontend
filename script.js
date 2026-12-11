@@ -20,7 +20,7 @@ sessionForm.addEventListener("submit", async (event) => {
     sessionMessage.textContent = "Checking your table...";
 
     try {
-        const response = await fetch(API + "/trips/session/verify", {
+        const response = await fetch(API + "/restaurant/session/verify", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             credentials: "include",
@@ -50,7 +50,7 @@ async function loadMenu() {
     result.innerHTML = '<p class="placeholder">Loading menu...</p>';
 
     try {
-        const response = await fetch(API + "/trips/menu", {
+        const response = await fetch(API + "/restaurant/menu", {
             method: "GET",
             credentials: "include"
         });
@@ -169,7 +169,7 @@ submitOrder.addEventListener("click", async () => {
     orderMessage.textContent = "Sending your order...";
 
     try {
-        const response = await fetch(API + "/trips/orders", {
+        const response = await fetch(API + "/restaurant/orders", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             credentials: "include",
@@ -212,7 +212,7 @@ async function loadOrderStatus() {
     }
 
     try {
-        const response = await fetch(API + "/trips/orders/" + currentOrderId, {
+        const response = await fetch(API + "/restaurant/orders/" + currentOrderId, {
             method: "GET",
             credentials: "include"
         });

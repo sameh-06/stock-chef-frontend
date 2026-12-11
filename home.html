@@ -126,7 +126,7 @@
         async function loadSessions() {
             const list = document.getElementById("sessionList");
             try {
-                const result = await request("/trips/sessions", { method: "GET" });
+                const result = await request("/restaurant/sessions", { method: "GET" });
                 if (!result.data.length) {
                     list.innerHTML = '<p class="placeholder">There are no active tables.</p>';
                     return;
@@ -143,7 +143,7 @@
             event.preventDefault();
             const message = document.getElementById("newSessionMessage");
             try {
-                const result = await request("/trips/sessions", {
+                const result = await request("/restaurant/sessions", {
                     method: "POST",
                     body: JSON.stringify({ tableNumber: Number(document.getElementById("newTableNumber").value) })
                 });
@@ -156,7 +156,7 @@
             const button = event.target.closest("[data-end-session]");
             if (!button) return;
             try {
-                await request("/trips/sessions/" + button.dataset.endSession + "/end", { method: "POST" });
+                await request("/restaurant/sessions/" + button.dataset.endSession + "/end", { method: "POST" });
                 loadSessions();
             } catch (error) { pageMessage.textContent = error.message; }
         });
@@ -172,7 +172,7 @@
         async function loadOrders() {
             const list = document.getElementById("orderList");
             try {
-                const result = await request("/trips/kitchen/orders", { method: "GET" });
+                const result = await request("/restaurant/kitchen/orders", { method: "GET" });
                 if (!result.data.length) {
                     list.innerHTML = '<p class="placeholder">There are no active orders right now.</p>';
                     return;
@@ -197,7 +197,7 @@
             const button = event.target.closest("[data-order-id]");
             if (!button) return;
             try {
-                await request("/trips/kitchen/orders/" + button.dataset.orderId, {
+                await request("/restaurant/kitchen/orders/" + button.dataset.orderId, {
                     method: "PUT", body: JSON.stringify({ status: button.dataset.orderStatus })
                 });
                 loadOrders();
@@ -208,7 +208,7 @@
         async function loadMenuItems() {
             const list = document.getElementById("managedMenu");
             try {
-                const result = await request("/trips/menu/manage", { method: "GET" });
+                const result = await request("/restaurant/menu/manage", { method: "GET" });
                 if (!result.data.length) {
                     list.innerHTML = '<p class="placeholder">Add the first menu item above.</p>';
                     return;
@@ -228,7 +228,7 @@
             event.preventDefault();
             const message = document.getElementById("menuMessage");
             try {
-                await request("/trips/menu", {
+                await request("/restaurant/menu", {
                     method: "POST",
                     body: JSON.stringify({
                         name: document.getElementById("menuName").value.trim(),
@@ -248,11 +248,11 @@
             const deleteButton = event.target.closest("[data-delete-menu]");
             try {
                 if (availabilityButton) {
-                    await request("/trips/menu/" + availabilityButton.dataset.availabilityId + "/availability", {
+                    await request("/restaurant/menu/" + availabilityButton.dataset.availabilityId + "/availability", {
                         method: "PUT", body: JSON.stringify({ isAvailable: availabilityButton.dataset.available === "true" })
                     });
                 } else if (deleteButton && window.confirm("Delete this menu item?")) {
-                    await request("/trips/menu/" + deleteButton.dataset.deleteMenu, { method: "DELETE" });
+                    await request("/restaurant/menu/" + deleteButton.dataset.deleteMenu, { method: "DELETE" });
                 } else { return; }
                 loadMenuItems();
             } catch (error) { document.getElementById("menuMessage").textContent = error.message; }
